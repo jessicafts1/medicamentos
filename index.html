@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitoramento de Medicamentos - CAFAB</title>
+  <script src="https://sheetjs.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; color: #333; }
+    .header { background: #00095b; color: white; padding: 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .header h1 { margin: 0; font-size: 20px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 20px; }
+    .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 5px solid #00095b; }
+    .card.alerta { border-left-color: #d9534f; }
+    .card h3 { margin: 0 0 8px 0; font-size: 13px; color: #666; text-transform: uppercase; }
+    .card p { margin: 0; font-size: 26px; font-weight: bold; color: #00095b; }
+    .card.alerta p { color: #d9534f; }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; margin-bottom: 20px; }
+    .chart-box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    .chart-box h3 { margin-top: 0; font-size: 16px; color: #00095b; }
+    .table-box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); overflow-x: auto; }
+    .search-bar { width: 100%; max-width: 350px; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 5px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; }
+    th { background: #f8f9fa; color: #00095b; }
+    tr:hover { background: #f1f5f9; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h1>Monitoramento de Medicamentos a Vencer - CAFAB</h1>
+      <small id="status-carga">Carregando dados do repositório...</small>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="card"><h3>Total de Itens</h3><p id="kpi-itens">0</p></div>
+    <div class="card alerta"><h3>Valor Total em Risco (R$)</h3><p id="kpi-valor">R$ 0,00</p></div>
+    <div class="card"><h3>Disponível p/ Doação/Permuta</h3><p id="kpi-doacao">0 un.</p></div>
+    <div class="card"><h3>Com Carta de Troca</h3><p id="kpi-troca">0</p></div>
+  </div>
+
+  <div class="charts">
+    <div class="chart-box"><h3>Valor Total por Possibilidade de Consumo (R$)</h3><canvas id="graficoConsumo"></canvas></div>
+    <div class="chart-box"><h3>Vencimentos por Mês/Ano</h3><canvas id="graficoValidade"></canvas></div>
+  </div>
+
+  <div class="table-box">
+    <h3>Detalhamento dos Medicamentos</h3>
+    <input type="text" id="filtroTabela" class="search-bar" placeholder="Filtrar por medicamento ou lote..." onkeyup="filtrarTabela()">
+    <table id="tabelaDados">
+      <thead>
+        <tr>
+          <th>Medicamento</th><th>Lote</th><th>Data de Validade</th><th>Possibilidade Consumo</th>
+          <th>Qtd. Doação/Permuta</th><th>Carta de Troca</th><th>Valor Total (R$)</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    fetch('./Monitoramento%20de%20medicamentos.xlsx?v=' + new Date().getTime())
+      .then(res => {
+        if (!res.ok) throw new Error("Planilha não encontrada no repositório.");
+        return res.arrayBuffer();
+      })
+      .then(data => {
+        const workbook = XLSX.read(new Uint8Array(data), { type: 'array', cellDates: true });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+        let headerRowIndex = rawRows.findIndex(row => row.some(cell => String(cell).toUpperCase().includes('MEDICAMENTO')));
+        if (headerRowIndex === -1) headerRowIndex = 0;
+
+        const jsonData = XLSX.utils.sheet_to_json(firstSheet, { range: headerRowIndex });
+        document.getElementById('status-carga').innerText = "Dados sincronizados com sucesso";
+        processarDados(jsonData);
+      })
+      .catch(err => {
+        document.getElementById('status-carga').innerText = "Erro: " + err.message;
+      });
+
+    function limparNumero(val) {
+      if (typeof val === 'number') return val;
+      if (!val) return 0;
+      return parseFloat(String(val).replace(/[R$\s.]/g, '').replace(',', '.')) || 0;
+    }
+
+    function formatarData(val) {
+      if (!val) return '-';
+      if (val instanceof Date) return val.toLocaleDateString('pt-BR');
+      return String(val);
+    }
+
+    function encontrarColuna(obj, trecho) {
+      const chave = Object.keys(obj).find(k => k.toUpperCase().includes(trecho.toUpperCase()));
+      return chave ? obj[chave] : '';
+    }
+
+    function processarDados(dados) {
+      const validos = dados.filter(row => encontrarColuna(row, 'MEDICAMENTO'));
+      let totalValor = 0, totalDoacao = 0, totalCartaTroca = 0;
+      const porConsumo = {}, porMesValidade = {};
+      const tbody = document.querySelector('#tabelaDados tbody');
+
+      validos.forEach(row => {
+        const med = encontrarColuna(row, 'MEDICAMENTO');
+        const lote = encontrarColuna(row, 'LOTE') || '-';
+        const validadeRaw = encontrarColuna(row, 'VALIDADE');
+        const consumo = String(encontrarColuna(row, 'POSSIBILIDADE') || 'Não informado').trim();
+        const qtdDoacao = limparNumero(encontrarColuna(row, 'DOAÇÃO') || encontrarColuna(row, 'DISPONÍVEL'));
+        const carta = String(encontrarColuna(row, 'CARTA') || '-').trim();
+        const valorTotal = limparNumero(encontrarColuna(row, 'VALOR TOTAL'));
+
+        totalValor += valorTotal;
+        totalDoacao += qtdDoacao;
+        if (carta.toUpperCase().includes('SIM')) totalCartaTroca++;
+
+        porConsumo[consumo] = (porConsumo[consumo] || 0) + valorTotal;
+
+        let mesAno = 'Sem Data';
+        if (validadeRaw instanceof Date) {
+          mesAno = `${String(validadeRaw.getMonth() + 1).padStart(2, '0')}/${validadeRaw.getFullYear()}`;
+        } else if (typeof validadeRaw === 'string' && validadeRaw.includes('/')) {
+          const partes = validadeRaw.split('/');
+          if (partes.length === 3) mesAno = `${partes[1]}/${partes[2]}`;
+        }
+        porMesValidade[mesAno] = (porMesValidade[mesAno] || 0) + 1;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${med}</strong></td><td>${lote}</td><td>${formatarData(validadeRaw)}</td>
+          <td>${consumo}</td><td>${qtdDoacao.toLocaleString('pt-BR')}</td><td>${carta}</td>
+          <td>${valorTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('kpi-itens').innerText = validos.length;
+      document.getElementById('kpi-valor').innerText = totalValor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      document.getElementById('kpi-doacao').innerText = totalDoacao.toLocaleString('pt-BR') + ' un.';
+      document.getElementById('kpi-troca').innerText = totalCartaTroca;
+
+      new Chart(document.getElementById('graficoConsumo'), {
+        type: 'doughnut',
+        data: { labels: Object.keys(porConsumo), datasets: [{ data: Object.values(porConsumo), backgroundColor: ['#00095b', '#0056b3', '#28a745', '#ffc107', '#dc3545'] }] }
+      });
+
+      new Chart(document.getElementById('graficoValidade'), {
+        type: 'bar',
+        data: { labels: Object.keys(porMesValidade), datasets: [{ label: 'Lotes a Vencer', data: Object.values(porMesValidade), backgroundColor: '#00095b' }] }
+      });
+    }
+
+    function filtrarTabela() {
+      const termo = document.getElementById('filtroTabela').value.toLowerCase();
+      document.querySelectorAll('#tabelaDados tbody tr').forEach(tr => {
+        tr.style.display = tr.innerText.toLowerCase().includes(termo) ? '' : 'none';
+      });
+    }
+  </script>
+</body>
+</html>
