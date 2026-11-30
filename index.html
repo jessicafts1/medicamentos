@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Monitoramento de Medicamentos - CAFAB</title>
-  <!-- Bibliotecas para ler Excel e desenhar Gráficos -->
+  <!-- Arquivos locais salvos no seu próprio repositório -->
   <script src="./xlsx.full.min.js"></script>
-  <script src="https://unpkg.com"></script>
+  <script src="./chart.umd.js"></script>
 
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; color: #333; }
@@ -74,7 +74,12 @@
         const workbook = XLSX.read(new Uint8Array(data), { type: 'array', cellDates: true });
         const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
         const rawRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
-        let headerRowIndex = rawRows.findIndex(row => row.some(cell => String(cell).toUpperCase().includes('MEDICAMENTO')));
+        
+        // Procura a linha exata do cabeçalho (onde tem MEDICAMENTO e LOTE juntos)
+        let headerRowIndex = rawRows.findIndex(row => 
+          row.some(cell => String(cell).toUpperCase().includes('MEDICAMENTO')) &&
+          row.some(cell => String(cell).toUpperCase().includes('LOTE'))
+        );
         if (headerRowIndex === -1) headerRowIndex = 0;
 
         const jsonData = XLSX.utils.sheet_to_json(firstSheet, { range: headerRowIndex });
@@ -103,7 +108,12 @@
     }
 
     function processarDados(dados) {
-      const validos = dados.filter(row => encontrarColuna(row, 'MEDICAMENTO'));
+      // Filtra apenas linhas que realmente têm um medicamento e não são linhas de resumo/total
+      const validos = dados.filter(row => {
+        const med = String(encontrarColuna(row, 'MEDICAMENTO')).trim();
+        return med !== '' && !med.toUpperCase().startsWith('TOTAL');
+      });
+
       let totalValor = 0, totalDoacao = 0, totalCartaTroca = 0;
       const porConsumo = {}, porMesValidade = {};
       const tbody = document.querySelector('#tabelaDados tbody');
@@ -148,7 +158,7 @@
 
       new Chart(document.getElementById('graficoConsumo'), {
         type: 'doughnut',
-        data: { labels: Object.keys(porConsumo), datasets: [{ data: Object.values(porConsumo), backgroundColor: ['#00095b', '#0056b3', '#28a745', '#ffc107', '#dc3545'] }] }
+        data: { labels: Object.keys(porConsumo), datasets: [{ data: Object.values(porConsumo), backgroundColor: ['#00095b', '#0056b3', '#28a745', '#ffc107', '#dc3545', '#6c757d'] }] }
       });
 
       new Chart(document.getElementById('graficoValidade'), {
