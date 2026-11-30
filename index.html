@@ -13,7 +13,6 @@
     .header h1 { margin: 0; font-size: 19px; }
     .badge-hoje { background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 20px; font-size: 12px; }
     
-    /* Barra de Filtros Interativos */
     .filter-bar { background: white; padding: 14px 18px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
     .filter-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
     .btn-filtro { padding: 8px 14px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
@@ -34,12 +33,12 @@
     .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 18px; }
     .chart-box { background: white; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0; }
     .chart-box h3 { margin: 0 0 10px 0; font-size: 14px; color: #0b1f52; }
-    .canvas-container { position: relative; height: 180px; width: 100%; }
+    .canvas-container { position: relative; height: 185px; width: 100%; }
     .table-box { background: white; padding: 18px; border-radius: 8px; border: 1px solid #e2e8f0; overflow-x: auto; }
     .table-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px; }
     .dica-ordem { font-size: 12px; color: #64748b; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
-    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
     th { background: #f8fafc; color: #475569; font-size: 11px; text-transform: uppercase; white-space: nowrap; }
     th.ordenavel { cursor: pointer; user-select: none; }
     th.ordenavel:hover { background: #e2e8f0; color: #0b1f52; }
@@ -47,6 +46,10 @@
     .tag-prog { background: #e0e7ff; color: #1e40af; padding: 3px 7px; border-radius: 4px; font-weight: 600; font-size: 11px; display: inline-block; }
     .val-critica { color: #dc2626; background: #fef2f2; font-weight: 700; padding: 3px 7px; border-radius: 4px; border: 1px solid #fecaca; white-space: nowrap; display: inline-block; }
     .val-normal { color: #334155; white-space: nowrap; }
+    
+    /* Destaque verde claro quando Possibilidade de Consumo = SIM */
+    .cons-sim { background: #dcfce7; color: #166534; font-weight: 700; padding: 3px 8px; border-radius: 4px; font-size: 11px; display: inline-block; }
+    .obs-verde { background: #f0fdf4; color: #166534; border-left: 3px solid #22c55e; padding: 8px 10px; border-radius: 4px; }
     .obs-box { display: none; margin-top: 20px; background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; padding: 16px; border-radius: 8px; }
   </style>
 </head>
@@ -123,7 +126,7 @@
       .then(function(r) { if (!r.ok) throw new Error("Planilha não encontrada."); return r.arrayBuffer(); })
       .then(function(data) {
         const wb = XLSX.read(new Uint8Array(data), { type: 'array', cellDates: true });
-        const sheet = wb.Sheets[wb.SheetNames];
+        const sheet = wb.Sheets[wb.SheetNames[0]];
         const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true });
         let hIdx = rows.findIndex(function(r) { return r.some(function(c) { return String(c).toUpperCase().includes('MEDICAMENTO'); }) && r.some(function(c) { return String(c).toUpperCase().includes('LOTE'); }); });
         if (hIdx === -1) hIdx = 0;
@@ -156,7 +159,7 @@
       if (v instanceof Date && !isNaN(v)) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
       if (typeof v === 'number' && v > 10000) { const d = new Date(Math.round((v - 25569) * 86400000)); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
       const m = String(v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
-      if (m) return new Date(Number(m) < 100 ? 2000 + Number(m) : Number(m), Number(m) - 1, Number(m));
+      if (m) return new Date(Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3]), Number(m[2]) - 1, Number(m[1]));
       return null;
     }
 
@@ -171,6 +174,7 @@
         const dataObj = toDate(valRaw);
         const carta = String(col(r, 'CARTA') || '-').trim();
         const doacao = num(col(r, ['DOACAO', 'DISPONIVEL']));
+        const consumo = String(col(r, 'POSSIBILIDADE') || 'Não informado').trim();
         const isCritico = (dataObj && !isNaN(dataObj) && dataObj >= hoje && dataObj <= limite3M);
 
         return {
@@ -181,7 +185,8 @@
           textoValidade: (dataObj && !isNaN(dataObj)) ? dataObj.toLocaleDateString('pt-BR') : (valRaw ? String(valRaw) : '-'),
           chaveMes: (dataObj && !isNaN(dataObj)) ? (dataObj.getFullYear() + '-' + String(dataObj.getMonth() + 1).padStart(2, '0')) : 'Sem Data',
           isCritico: isCritico,
-          consumo: String(col(r, 'POSSIBILIDADE') || 'Não informado').trim(),
+          consumo: consumo,
+          vaiConsumir: consumo.toUpperCase().includes('SIM'),
           doacao: doacao,
           carta: carta,
           temTroca: carta.toUpperCase().includes('SIM'),
@@ -261,8 +266,11 @@
         porCons[item.consumo] = (porCons[item.consumo] || 0) + item.valor;
         porMes[item.chaveMes] = (porMes[item.chaveMes] || 0) + 1;
 
+        const htmlConsumo = item.vaiConsumir ? '<span class="cons-sim">' + item.consumo + '</span>' : item.consumo;
+        const htmlObs = item.vaiConsumir ? '<div class="obs-verde">' + item.obs + '</div>' : item.obs;
+
         const tr = document.createElement('tr');
-        tr.innerHTML = '<td><span class="tag-prog">' + item.programa + '</span></td><td><strong>' + item.medicamento + '</strong></td><td>' + item.lote + '</td><td><span class="' + (item.isCritico ? 'val-critica' : 'val-normal') + '">' + item.textoValidade + '</span></td><td>' + item.consumo + '</td><td>' + item.doacao.toLocaleString('pt-BR') + '</td><td>' + item.carta + '</td><td><strong>' + item.valor.toLocaleString('pt-BR', {style:'currency',currency:'BRL'}) + '</strong></td><td>' + item.obs + '</td>';
+        tr.innerHTML = '<td><span class="tag-prog">' + item.programa + '</span></td><td><strong>' + item.medicamento + '</strong></td><td>' + item.lote + '</td><td><span class="' + (item.isCritico ? 'val-critica' : 'val-normal') + '">' + item.textoValidade + '</span></td><td>' + htmlConsumo + '</td><td>' + item.doacao.toLocaleString('pt-BR') + '</td><td>' + item.carta + '</td><td><strong>' + item.valor.toLocaleString('pt-BR', {style:'currency',currency:'BRL'}) + '</strong></td><td>' + htmlObs + '</td>';
         tbody.appendChild(tr);
       });
 
@@ -284,11 +292,9 @@
       const ords = Object.keys(porMes).sort();
       chartVal = new Chart(document.getElementById('graficoValidade'), {
         type: 'bar',
-        data: { labels: ords.map(function(k) { return k === 'Sem Data' ? k : k.split('-') + '/' + k.split('-'); }), datasets: [{ data: ords.map(function(k) { return porMes[k]; }), backgroundColor: '#1d4ed8', borderRadius: 4, maxBarThickness: 36 }] },
-        plugins: [{ afterDatasetsDraw: function(c) { const ctx = c.ctx; ctx.save(); ctx.font = 'bold 12px Segoe UI'; ctx.fillStyle = '#0b1f52'; ctx.textAlign = 'center'; c.getDatasetMeta(0).data.forEach(function(b, i) { ctx.fillText(c.data.datasets.data[i], b.x, b.y - 4); }); ctx.restore(); } }],
-        options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } }, x: { grid: { display: false } } } }
-      });
-    }
-  </script>
-</body>
-</html>
+        data: { labels: ords.map(function(k) { return k === 'Sem Data' ? k : k.split('-')[1] + '/' + k.split('-')[0]; }), datasets: [{ data: ords.map(function(k) { return porMes[k]; }), backgroundColor: '#1d4ed8', borderRadius: 4, maxBarThickness: 36 }] },
+plugins: [{ afterDatasetsDraw: function(c) { const ctx = c.ctx; ctx.save(); ctx.font = 'bold 12px Segoe UI'; ctx.fillStyle = '#0b1f52'; ctx.textAlign = 'center'; c.getDatasetMeta(0).data.forEach(function(b, i) { ctx.fillText(c.data.datasets[0].data[i], b.x, b.y - 4); }); ctx.restore(); } }],
+options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } }, x: { grid: { display: false } } } }
+});
+}
+    
