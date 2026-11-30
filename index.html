@@ -9,29 +9,43 @@
   <style>
     * { box-sizing: border-box; }
     body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; color: #1e293b; }
-    .header { background: linear-gradient(135deg, #0b1f52, #173785); color: white; padding: 20px 24px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .header { background: linear-gradient(135deg, #0b1f52, #173785); color: white; padding: 20px 24px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
     .header h1 { margin: 0; font-size: 19px; }
     .badge-hoje { background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 20px; font-size: 12px; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    
+    /* Barra de Filtros Interativos */
+    .filter-bar { background: white; padding: 14px 18px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .filter-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-filtro { padding: 8px 14px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+    .btn-filtro:hover { background: #e2e8f0; }
+    .btn-filtro.ativo { background: #0b1f52; color: white; border-color: #0b1f52; }
+    .btn-filtro.critico-btn.ativo { background: #dc2626; border-color: #dc2626; color: white; }
+    .filter-inputs { display: flex; flex-wrap: wrap; gap: 10px; flex: 1; justify-content: flex-end; min-width: 280px; }
+    .select-prog, .search-bar { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; background: white; color: #1e293b; }
+    .select-prog { max-width: 230px; }
+    .search-bar { width: 100%; max-width: 280px; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; margin-bottom: 18px; }
     .card { background: white; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 4px solid #0b1f52; }
     .card.alerta { border-top-color: #dc2626; }
     .card h3 { margin: 0 0 6px 0; font-size: 11px; color: #64748b; text-transform: uppercase; }
     .card p { margin: 0; font-size: 22px; font-weight: 700; color: #0b1f52; }
     .card.alerta p { color: #dc2626; }
-    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 18px; }
     .chart-box { background: white; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0; }
     .chart-box h3 { margin: 0 0 10px 0; font-size: 14px; color: #0b1f52; }
     .canvas-container { position: relative; height: 180px; width: 100%; }
     .table-box { background: white; padding: 18px; border-radius: 8px; border: 1px solid #e2e8f0; overflow-x: auto; }
-    .table-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
-    .legenda { font-size: 12px; color: #dc2626; background: #fef2f2; padding: 4px 10px; border-radius: 6px; font-weight: 600; }
-    .search-bar { width: 100%; max-width: 340px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
+    .table-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px; }
+    .dica-ordem { font-size: 12px; color: #64748b; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
     th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
     th { background: #f8fafc; color: #475569; font-size: 11px; text-transform: uppercase; white-space: nowrap; }
+    th.ordenavel { cursor: pointer; user-select: none; }
+    th.ordenavel:hover { background: #e2e8f0; color: #0b1f52; }
     tr:hover { background: #f8fafc; }
-    .tag-prog { background: #e0e7ff; color: #1e40af; padding: 3px 7px; border-radius: 4px; font-weight: 600; font-size: 11px; }
-    .val-critica { color: #dc2626; background: #fef2f2; font-weight: 700; padding: 3px 7px; border-radius: 4px; border: 1px solid #fecaca; white-space: nowrap; }
+    .tag-prog { background: #e0e7ff; color: #1e40af; padding: 3px 7px; border-radius: 4px; font-weight: 600; font-size: 11px; display: inline-block; }
+    .val-critica { color: #dc2626; background: #fef2f2; font-weight: 700; padding: 3px 7px; border-radius: 4px; border: 1px solid #fecaca; white-space: nowrap; display: inline-block; }
     .val-normal { color: #334155; white-space: nowrap; }
     .obs-box { display: none; margin-top: 20px; background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; padding: 16px; border-radius: 8px; }
   </style>
@@ -41,40 +55,75 @@
     <div><h1>Monitoramento de Medicamentos a Vencer — CAFAB</h1><small id="status-carga">Sincronizando...</small></div>
     <div class="badge-hoje" id="data-referencia"></div>
   </div>
+
+  <div class="filter-bar">
+    <div class="filter-buttons">
+      <button class="btn-filtro ativo" onclick="setFiltroRapido('todos', this)">Todos os Lotes</button>
+      <button class="btn-filtro critico-btn" onclick="setFiltroRapido('criticos', this)">🔴 Apenas Críticos (Até 3 Meses)</button>
+      <button class="btn-filtro" onclick="setFiltroRapido('troca', this)">Com Carta de Troca</button>
+      <button class="btn-filtro" onclick="setFiltroRapido('doacao', this)">Disponível Doação</button>
+    </div>
+    <div class="filter-inputs">
+      <select id="filtroPrograma" class="select-prog" onchange="aplicarFiltros()">
+        <option value="">Todos os Programas</option>
+      </select>
+      <input type="text" id="filtroTexto" class="search-bar" placeholder="Buscar medicamento, lote ou obs..." onkeyup="aplicarFiltros()">
+    </div>
+  </div>
+
   <div class="kpis">
-    <div class="card"><h3>Total de Lotes</h3><p id="kpi-itens">0</p></div>
+    <div class="card"><h3>Lotes Exibidos</h3><p id="kpi-itens">0</p></div>
     <div class="card alerta"><h3>Críticos (Até 3 Meses)</h3><p id="kpi-criticos">0</p></div>
-    <div class="card alerta"><h3>Valor Total em Risco</h3><p id="kpi-valor">R$ 0,00</p></div>
+    <div class="card alerta"><h3>Valor em Risco</h3><p id="kpi-valor">R$ 0,00</p></div>
     <div class="card"><h3>Disponível Doação/Permuta</h3><p id="kpi-doacao">0 un.</p></div>
     <div class="card"><h3>Com Carta de Troca</h3><p id="kpi-troca">0</p></div>
   </div>
+
   <div class="charts">
     <div class="chart-box"><h3>Valor por Possibilidade de Consumo (R$)</h3><div class="canvas-container"><canvas id="graficoConsumo"></canvas></div></div>
     <div class="chart-box"><h3>Lotes por Mês de Vencimento</h3><div class="canvas-container"><canvas id="graficoValidade"></canvas></div></div>
   </div>
+
   <div class="table-box">
     <div class="table-top">
       <h3 style="margin:0;color:#0b1f52;">Detalhamento dos Medicamentos</h3>
-      <span class="legenda">Datas em vermelho: vencimento nos próximos 3 meses</span>
-      <input type="text" id="filtroTabela" class="search-bar" placeholder="Buscar medicamento, programa ou lote..." onkeyup="filtrarTabela()">
+      <span class="dica-ordem">Clique nos títulos das colunas com ↕ para ordenar</span>
     </div>
     <table id="tabelaDados">
-      <thead><tr><th>Programa</th><th>Medicamento</th><th>Lote</th><th>Validade</th><th>Possibilidade Consumo</th><th>Qtd. Doação</th><th>Carta Troca</th><th>Valor Total</th><th>Observações</th></tr></thead>
+      <thead>
+        <tr>
+          <th class="ordenavel" onclick="ordenarPor('programa')">Programa ↕</th>
+          <th class="ordenavel" onclick="ordenarPor('medicamento')">Medicamento ↕</th>
+          <th>Lote</th>
+          <th class="ordenavel" onclick="ordenarPor('validade')">Validade ↕</th>
+          <th>Possibilidade Consumo</th>
+          <th class="ordenavel" onclick="ordenarPor('doacao')">Qtd. Doação ↕</th>
+          <th>Carta Troca</th>
+          <th class="ordenavel" onclick="ordenarPor('valor')">Valor Total ↕</th>
+          <th>Observações</th>
+        </tr>
+      </thead>
       <tbody></tbody>
     </table>
   </div>
   <div class="obs-box" id="boxObservacoesAba"><h3 style="margin:0 0 8px 0;font-size:14px;color:#92400e;">Observações Gerais (Aba Observações)</h3><ul id="listaObservacoesAba" style="margin:0;padding-left:18px;font-size:13px;color:#78350f;"></ul></div>
-  
   <script>
     const hoje = new Date(); hoje.setHours(0,0,0,0);
     const limite3M = new Date(hoje); limite3M.setMonth(limite3M.getMonth() + 3);
     document.getElementById('data-referencia').innerText = 'Hoje: ' + hoje.toLocaleDateString('pt-BR') + ' | Alerta até: ' + limite3M.toLocaleDateString('pt-BR');
 
+    let todosRegistros = [];
+    let filtroRapidoAtual = 'todos';
+    let colunaOrdem = 'validade';
+    let ordemAsc = true;
+    let chartCons = null;
+    let chartVal = null;
+
     fetch('./Monitoramento%20de%20medicamentos.xlsx?v=' + Date.now())
       .then(function(r) { if (!r.ok) throw new Error("Planilha não encontrada."); return r.arrayBuffer(); })
       .then(function(data) {
         const wb = XLSX.read(new Uint8Array(data), { type: 'array', cellDates: true });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const sheet = wb.Sheets[wb.SheetNames];
         const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true });
         let hIdx = rows.findIndex(function(r) { return r.some(function(c) { return String(c).toUpperCase().includes('MEDICAMENTO'); }) && r.some(function(c) { return String(c).toUpperCase().includes('LOTE'); }); });
         if (hIdx === -1) hIdx = 0;
@@ -88,7 +137,7 @@
           }
         }
         document.getElementById('status-carga').innerText = "Dados sincronizados com sucesso";
-        processar(XLSX.utils.sheet_to_json(sheet, { range: hIdx, raw: true }));
+        prepararDados(XLSX.utils.sheet_to_json(sheet, { range: hIdx, raw: true }));
       })
       .catch(function(e) { document.getElementById('status-carga').innerText = "Erro: " + e.message; });
 
@@ -107,65 +156,138 @@
       if (v instanceof Date && !isNaN(v)) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
       if (typeof v === 'number' && v > 10000) { const d = new Date(Math.round((v - 25569) * 86400000)); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
       const m = String(v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
-      if (m) return new Date(Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+      if (m) return new Date(Number(m) < 100 ? 2000 + Number(m) : Number(m), Number(m) - 1, Number(m));
       return null;
     }
 
-    function processar(dados) {
+    function prepararDados(dados) {
       const validos = dados.filter(function(r) { const m = String(col(r, 'MEDICAMENTO')).trim(); return m && !m.toUpperCase().startsWith('TOTAL'); });
+      const programasSet = new Set();
+
+      todosRegistros = validos.map(function(r) {
+        const programa = String(col(r, ['PROGRAMA', 'COORDENACAO']) || 'Geral').trim();
+        programasSet.add(programa);
+        const valRaw = col(r, ['DATA DE VALIDADE', 'DATA VALIDADE']);
+        const dataObj = toDate(valRaw);
+        const carta = String(col(r, 'CARTA') || '-').trim();
+        const doacao = num(col(r, ['DOACAO', 'DISPONIVEL']));
+        const isCritico = (dataObj && !isNaN(dataObj) && dataObj >= hoje && dataObj <= limite3M);
+
+        return {
+          programa: programa,
+          medicamento: String(col(r, 'MEDICAMENTO')).trim(),
+          lote: String(col(r, 'LOTE') || '-').trim(),
+          dataObj: dataObj,
+          textoValidade: (dataObj && !isNaN(dataObj)) ? dataObj.toLocaleDateString('pt-BR') : (valRaw ? String(valRaw) : '-'),
+          chaveMes: (dataObj && !isNaN(dataObj)) ? (dataObj.getFullYear() + '-' + String(dataObj.getMonth() + 1).padStart(2, '0')) : 'Sem Data',
+          isCritico: isCritico,
+          consumo: String(col(r, 'POSSIBILIDADE') || 'Não informado').trim(),
+          doacao: doacao,
+          carta: carta,
+          temTroca: carta.toUpperCase().includes('SIM'),
+          valor: num(col(r, 'VALOR TOTAL')),
+          obs: String(col(r, ['OBSERVA', 'OBS', 'JUSTIFICATIVA']) || '-').trim()
+        };
+      });
+
+      const selectProg = document.getElementById('filtroPrograma');
+      Array.from(programasSet).sort().forEach(function(p) {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.innerText = p;
+        selectProg.appendChild(opt);
+      });
+
+      aplicarFiltros();
+    }
+
+    function setFiltroRapido(tipo, botao) {
+      filtroRapidoAtual = tipo;
+      document.querySelectorAll('.btn-filtro').forEach(function(b) { b.classList.remove('ativo'); });
+      botao.classList.add('ativo');
+      aplicarFiltros();
+    }
+
+    function ordenarPor(coluna) {
+      if (colunaOrdem === coluna) { ordemAsc = !ordemAsc; }
+      else { colunaOrdem = coluna; ordemAsc = true; }
+      aplicarFiltros();
+    }
+
+    function aplicarFiltros() {
+      const progSel = document.getElementById('filtroPrograma').value;
+      const texto = document.getElementById('filtroTexto').value.toLowerCase();
+
+      let filtrados = todosRegistros.filter(function(item) {
+        if (filtroRapidoAtual === 'criticos' && !item.isCritico) return false;
+        if (filtroRapidoAtual === 'troca' && !item.temTroca) return false;
+        if (filtroRapidoAtual === 'doacao' && item.doacao <= 0) return false;
+        if (progSel && item.programa !== progSel) return false;
+        if (texto) {
+          const tudo = (item.programa + ' ' + item.medicamento + ' ' + item.lote + ' ' + item.obs).toLowerCase();
+          if (!tudo.includes(texto)) return false;
+        }
+        return true;
+      });
+
+      filtrados.sort(function(a, b) {
+        let comp = 0;
+        if (colunaOrdem === 'programa') comp = a.programa.localeCompare(b.programa);
+        else if (colunaOrdem === 'medicamento') comp = a.medicamento.localeCompare(b.medicamento);
+        else if (colunaOrdem === 'doacao') comp = a.doacao - b.doacao;
+        else if (colunaOrdem === 'valor') comp = a.valor - b.valor;
+        else if (colunaOrdem === 'validade') {
+          const tA = a.dataObj ? a.dataObj.getTime() : 9999999999999;
+          const tB = b.dataObj ? b.dataObj.getTime() : 9999999999999;
+          comp = tA - tB;
+        }
+        return ordemAsc ? comp : -comp;
+      });
+
+      renderizarTela(filtrados);
+    }
+
+    function renderizarTela(lista) {
       let tVal = 0, tDoa = 0, tTroca = 0, tCrit = 0;
       const porCons = {}, porMes = {}, tbody = document.querySelector('#tabelaDados tbody');
+      tbody.innerHTML = '';
 
-      validos.forEach(function(r) {
-        const prog = String(col(r, ['PROGRAMA', 'COORDENACAO']) || 'Geral').trim();
-        const med = String(col(r, 'MEDICAMENTO')).trim();
-        const lote = String(col(r, 'LOTE') || '-').trim();
-        const valRaw = col(r, ['DATA DE VALIDADE', 'DATA VALIDADE']), dObj = toDate(valRaw);
-        const cons = String(col(r, 'POSSIBILIDADE') || 'Não informado').trim();
-        const doa = num(col(r, ['DOACAO', 'DISPONIVEL']));
-        const carta = String(col(r, 'CARTA') || '-').trim();
-        const val = num(col(r, 'VALOR TOTAL'));
-        const obs = String(col(r, ['OBSERVA', 'OBS', 'JUSTIFICATIVA']) || '-').trim();
+      lista.forEach(function(item) {
+        tVal += item.valor;
+        tDoa += item.doacao;
+        if (item.temTroca) tTroca++;
+        if (item.isCritico) tCrit++;
 
-        tVal += val; tDoa += doa; if (carta.toUpperCase().includes('SIM')) tTroca++;
-        let crit = false, txtVal = valRaw ? String(valRaw) : '-', chaveMes = 'Sem Data';
-        if (dObj && !isNaN(dObj)) {
-          txtVal = dObj.toLocaleDateString('pt-BR');
-          chaveMes = dObj.getFullYear() + '-' + String(dObj.getMonth() + 1).padStart(2, '0');
-          if (dObj >= hoje && dObj <= limite3M) { crit = true; tCrit++; }
-        }
-        porCons[cons] = (porCons[cons] || 0) + val;
-        porMes[chaveMes] = (porMes[chaveMes] || 0) + 1;
+        porCons[item.consumo] = (porCons[item.consumo] || 0) + item.valor;
+        porMes[item.chaveMes] = (porMes[item.chaveMes] || 0) + 1;
 
         const tr = document.createElement('tr');
-        tr.innerHTML = '<td><span class="tag-prog">' + prog + '</span></td><td><strong>' + med + '</strong></td><td>' + lote + '</td><td><span class="' + (crit ? 'val-critica' : 'val-normal') + '">' + txtVal + '</span></td><td>' + cons + '</td><td>' + doa.toLocaleString('pt-BR') + '</td><td>' + carta + '</td><td><strong>' + val.toLocaleString('pt-BR', {style:'currency',currency:'BRL'}) + '</strong></td><td>' + obs + '</td>';
+        tr.innerHTML = '<td><span class="tag-prog">' + item.programa + '</span></td><td><strong>' + item.medicamento + '</strong></td><td>' + item.lote + '</td><td><span class="' + (item.isCritico ? 'val-critica' : 'val-normal') + '">' + item.textoValidade + '</span></td><td>' + item.consumo + '</td><td>' + item.doacao.toLocaleString('pt-BR') + '</td><td>' + item.carta + '</td><td><strong>' + item.valor.toLocaleString('pt-BR', {style:'currency',currency:'BRL'}) + '</strong></td><td>' + item.obs + '</td>';
         tbody.appendChild(tr);
       });
 
-      document.getElementById('kpi-itens').innerText = validos.length;
+      document.getElementById('kpi-itens').innerText = lista.length;
       document.getElementById('kpi-criticos').innerText = tCrit;
       document.getElementById('kpi-valor').innerText = tVal.toLocaleString('pt-BR', {style:'currency',currency:'BRL'});
       document.getElementById('kpi-doacao').innerText = tDoa.toLocaleString('pt-BR') + ' un.';
       document.getElementById('kpi-troca').innerText = tTroca;
 
-      new Chart(document.getElementById('graficoConsumo'), {
+      if (chartCons) chartCons.destroy();
+      if (chartVal) chartVal.destroy();
+
+      chartCons = new Chart(document.getElementById('graficoConsumo'), {
         type: 'doughnut',
         data: { labels: Object.keys(porCons), datasets: [{ data: Object.values(porCons), backgroundColor: ['#0b1f52','#2563eb','#10b981','#f59e0b','#dc2626','#64748b'] }] },
         options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'right', labels: { boxWidth: 11, font: { size: 11 } } } } }
       });
 
       const ords = Object.keys(porMes).sort();
-      new Chart(document.getElementById('graficoValidade'), {
+      chartVal = new Chart(document.getElementById('graficoValidade'), {
         type: 'bar',
-        data: { labels: ords.map(function(k) { return k === 'Sem Data' ? k : k.split('-')[1] + '/' + k.split('-')[0]; }), datasets: [{ data: ords.map(function(k) { return porMes[k]; }), backgroundColor: '#1d4ed8', borderRadius: 4, maxBarThickness: 36 }] },
-        plugins: [{ afterDatasetsDraw: function(c) { const ctx = c.ctx; ctx.save(); ctx.font = 'bold 12px Segoe UI'; ctx.fillStyle = '#0b1f52'; ctx.textAlign = 'center'; c.getDatasetMeta(0).data.forEach(function(b, i) { ctx.fillText(c.data.datasets[0].data[i], b.x, b.y - 4); }); ctx.restore(); } }],
+        data: { labels: ords.map(function(k) { return k === 'Sem Data' ? k : k.split('-') + '/' + k.split('-'); }), datasets: [{ data: ords.map(function(k) { return porMes[k]; }), backgroundColor: '#1d4ed8', borderRadius: 4, maxBarThickness: 36 }] },
+        plugins: [{ afterDatasetsDraw: function(c) { const ctx = c.ctx; ctx.save(); ctx.font = 'bold 12px Segoe UI'; ctx.fillStyle = '#0b1f52'; ctx.textAlign = 'center'; c.getDatasetMeta(0).data.forEach(function(b, i) { ctx.fillText(c.data.datasets.data[i], b.x, b.y - 4); }); ctx.restore(); } }],
         options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } }, x: { grid: { display: false } } } }
       });
-    }
-
-    function filtrarTabela() {
-      const t = document.getElementById('filtroTabela').value.toLowerCase();
-      document.querySelectorAll('#tabelaDados tbody tr').forEach(function(tr) { tr.style.display = tr.innerText.toLowerCase().includes(t) ? '' : 'none'; });
     }
   </script>
 </body>
