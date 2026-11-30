@@ -47,8 +47,8 @@
   <section class="table-box">
     <div class="table-heading"><h2>Detalhamento dos Medicamentos</h2><span class="hint">Clique nos títulos das colunas ↕ para ordenar</span></div>
     <table id="tabelaDados"><thead><tr>
-      <th data-sort="programa">Programa ↕</th><th data-sort="medicamento">Medicamento ↕</th><th data-sort="lote">Lote ↕</th><th data-sort="validade">Validade ↕</th><th data-sort="consumo">Possibilidade Consumo ↕</th><th data-sort="doacao">Qtd. Doação ↕</th><th data-sort="carta">Carta Troca ↕</th><th data-sort="valor">Valor Total ↕</th><th data-sort="observacoes">Observações ↕</th>
-    </tr></thead><tbody id="corpo-tabela"><tr><td class="empty" colspan="9">Aguardando carregamento da planilha...</td></tr></tbody></table>
+      <th data-sort="programa">Programa ↕</th><th data-sort="medicamento">Medicamento ↕</th><th data-sort="lote">Lote ↕</th><th data-sort="estoque">Quantidade em Estoque ↕</th><th data-sort="validade">Validade ↕</th><th data-sort="consumo">Possibilidade Consumo ↕</th><th data-sort="doacao">Qtd. Doação ↕</th><th data-sort="carta">Carta Troca ↕</th><th data-sort="valor">Valor Total ↕</th><th data-sort="observacoes">Observações ↕</th>
+    </tr></thead><tbody id="corpo-tabela"><tr><td class="empty" colspan="10">Aguardando carregamento da planilha...</td></tr></tbody></table>
   </section>
 <script>
 (() => {
@@ -103,11 +103,27 @@
         });
         if(hi<0) throw new Error('Não encontrei a linha de cabeçalhos da tabela. Confira se a planilha original foi enviada.');
         const headers=linhas[hi];
-        const ix={med:coluna(headers,['MEDICAMENTO']),programa:coluna(headers,['VINCULO / PROGRAMA','PROGRAMA DE SAUDE']),lote:coluna(headers,['LOTE']),validade:coluna(headers,['DATA DE VALIDADE','VALIDADE']),consumo:coluna(headers,['POSSIBILIDADE DE CONSUMO']),valor:coluna(headers,['VALOR TOTAL']),carta:coluna(headers,['CARTA DE TROCA']),doacao:coluna(headers,['QUANTIDADE DISPONIVEL PARA DOACAO','DOACAO/PERMUTA']),obs:coluna(headers,['OBSERVACOES E TRATATIVAS','OBSERVACOES'])};
+        // Identifica as colunas pelos títulos próprios da planilha.
+        // Isso evita confundir "ESTOQUE SIGAF" com "LOTE" ou com "ESTOQUE EM MESES".
+        const hs=headers.map(normalizar);
+        const ix={
+          med: hs.findIndex(h=>h.startsWith('MEDICAMENTO')),
+          programa: hs.findIndex(h=>h.startsWith('VINCULO / PROGRAMA DE SAUDE')),
+          estoque: hs.findIndex(h=>h.startsWith('ESTOQUE SIGAF') && !h.includes('EM MESES')),
+          lote: hs.findIndex(h=>h==='LOTE'),
+          validade: hs.findIndex(h=>h.startsWith('DATA DE VALIDADE')),
+          consumo: hs.findIndex(h=>h.startsWith('POSSIBILIDADE DE CONSUMO')),
+          valor: hs.findIndex(h=>h.startsWith('VALOR TOTAL')),
+          carta: hs.findIndex(h=>h.startsWith('CARTA DE TROCA')),
+          doacao: hs.findIndex(h=>h.startsWith('QUANTIDADE DISPONIVEL PARA DOACAO/PERMUTA')),
+          obs: hs.findIndex(h=>h.startsWith('OBSERVACOES E TRATATIVAS REALIZADAS'))
+        };
         if(ix.med<0) throw new Error('A coluna MEDICAMENTO não foi identificada.');
+        if(ix.lote<0) throw new Error('A coluna LOTE não foi identificada.');
+        if(ix.estoque<0) throw new Error('A coluna de ESTOQUE SIGAF não foi identificada.');
         todosDados=linhas.slice(hi+1).filter(r=>texto(obter(r,ix.med))).map(r=>{
           const validade=dataValida(obter(r,ix.validade));
-          const d={programa:texto(obter(r,ix.programa))||'Não informado',medicamento:texto(obter(r,ix.med)),lote:texto(obter(r,ix.lote))||'—',validade,consumo:texto(obter(r,ix.consumo))||'Não informado',doacao:numero(obter(r,ix.doacao)),carta:texto(obter(r,ix.carta))||'Não',valor:numero(obter(r,ix.valor)),observacoes:texto(obter(r,ix.obs))};
+          const d={programa:texto(obter(r,ix.programa))||'Não informado',medicamento:texto(obter(r,ix.med)),lote:texto(obter(r,ix.lote))||'—',estoque:numero(obter(r,ix.estoque)),validade,consumo:texto(obter(r,ix.consumo))||'Não informado',doacao:numero(obter(r,ix.doacao)),carta:texto(obter(r,ix.carta))||'Não',valor:numero(obter(r,ix.valor)),observacoes:texto(obter(r,ix.obs))};
           d.critico=!!(validade && validade>=hoje && validade<=limiteCritico); d.temCarta=normalizar(d.carta).includes('SIM'); d.temDoacao=d.doacao>0; return d;
         });
         if(!todosDados.length) throw new Error('A planilha foi aberta, mas não encontrei linhas com medicamentos preenchidos.');
@@ -123,7 +139,7 @@
     if(termo&&!normalizar([d.programa,d.medicamento,d.lote,d.observacoes,d.carta,d.consumo].join(' ')).includes(termo))return false;return true;
   }).sort((a,b)=>{let x=a[ordenacao.campo],y=b[ordenacao.campo];if(x instanceof Date)x=x.getTime();if(y instanceof Date)y=y.getTime();if(typeof x==='number'&&typeof y==='number')return (x-y)*ordenacao.direcao;return String(x??'').localeCompare(String(y??''),'pt-BR',{numeric:true,sensitivity:'base'})*ordenacao.direcao;});}
   function atualizar(){const dados=dadosFiltrados();el('kpi-lotes').textContent=dados.length;el('kpi-criticos').textContent=dados.filter(d=>d.critico).length;el('kpi-valor').textContent=moeda(dados.reduce((s,d)=>s+d.valor,0));el('kpi-doacao').textContent=dados.reduce((s,d)=>s+d.doacao,0).toLocaleString('pt-BR')+' un.';el('kpi-carta').textContent=dados.filter(d=>d.temCarta).length;renderTabela(dados);renderGraficos(dados);}
-  function renderTabela(dados){const tb=el('corpo-tabela');if(!dados.length){tb.innerHTML='<tr><td class="empty" colspan="9">Nenhum lote encontrado com os filtros selecionados.</td></tr>';return;}tb.innerHTML=dados.map(d=>`<tr><td>${escapar(d.programa)}</td><td class="med">${escapar(d.medicamento)}</td><td>${escapar(d.lote)}</td><td>${formatarData(d.validade)}${d.critico?' <span class="tag red">Crítico</span>':''}</td><td><span class="tag">${escapar(d.consumo)}</span></td><td>${d.doacao.toLocaleString('pt-BR')}</td><td>${escapar(d.carta)}</td><td>${moeda(d.valor)}</td><td>${escapar(d.observacoes)||'—'}</td></tr>`).join('');}
+  function renderTabela(dados){const tb=el('corpo-tabela');if(!dados.length){tb.innerHTML='<tr><td class="empty" colspan="10">Nenhum lote encontrado com os filtros selecionados.</td></tr>';return;}tb.innerHTML=dados.map(d=>`<tr><td>${escapar(d.programa)}</td><td class="med">${escapar(d.medicamento)}</td><td>${escapar(d.lote)}</td><td>${d.estoque.toLocaleString('pt-BR')}</td><td>${formatarData(d.validade)}${d.critico?' <span class="tag red">Crítico</span>':''}</td><td><span class="tag">${escapar(d.consumo)}</span></td><td>${d.doacao.toLocaleString('pt-BR')}</td><td>${escapar(d.carta)}</td><td>${moeda(d.valor)}</td><td>${escapar(d.observacoes)||'—'}</td></tr>`).join('');}
   function renderGraficos(dados){
     const consumo={};dados.forEach(d=>{consumo[d.consumo]=(consumo[d.consumo]||0)+d.valor;});
     const meses={};dados.forEach(d=>{if(d.validade){const k=String(d.validade.getMonth()+1).padStart(2,'0')+'/'+d.validade.getFullYear();meses[k]=(meses[k]||0)+1;}});
