@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitoramento de Medicamentos a Vencer — CAFAB</title>
+  <!-- Bibliotecas locais: precisam estar na mesma pasta deste arquivo no GitHub -->
+  <script src="./xlsx.full.min.js"></script>
+  <script src="./chart.umd.js"></script>
+  <style>
+    :root{--navy:#102653;--navy2:#1b3b7a;--red:#d32f2f;--bg:#f3f5fa;--line:#dfe4ec;--muted:#687789}
+    *{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);margin:0;padding:13px;color:#17243a}
+    .header{background:linear-gradient(110deg,#102653,#1d3d80);color:#fff;padding:22px 24px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;margin-bottom:17px;min-height:82px}
+    .header h1{font-size:20px;margin:0 0 5px}.header small{font-size:12px}.status-dot{width:12px;height:12px;border-radius:50%;background:#7fa3e8;display:inline-block;margin-left:12px}.status-dot.ok{background:#55c58a}.status-dot.err{background:#ff7777}
+    .toolbar{background:#fff;border:1px solid var(--line);border-radius:9px;padding:13px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:17px}
+    button,select,input{font:inherit} .filter-btn{border:1px solid #cbd3df;background:#fff;color:#25344c;padding:9px 13px;border-radius:7px;cursor:pointer;font-size:13px}.filter-btn:hover{background:#f1f4f9}.filter-btn.active{background:var(--navy);color:white;border-color:var(--navy)}
+    .toolbar-spacer{flex:1}.toolbar select,.toolbar input{border:1px solid #cbd3df;border-radius:7px;padding:9px 11px;background:#fff;font-size:13px}.toolbar input{width:min(280px,100%)}
+    .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;margin-bottom:17px}.card{background:#fff;border:1px solid var(--line);border-top:5px solid var(--navy);border-radius:9px;padding:17px 16px;min-height:87px}.card.alerta{border-top-color:var(--red)}.card h3{font-size:10px;color:#687789;margin:0 0 10px;text-transform:uppercase}.card p{font-size:22px;font-weight:700;color:var(--navy);margin:0}.card.alerta p{color:var(--red)}
+    .charts{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:17px}.chart-box,.table-box{background:#fff;border:1px solid var(--line);border-radius:9px;padding:16px}.chart-box h3{font-size:14px;color:var(--navy);margin:2px 0 12px}.chart-wrap{height:190px;position:relative}
+    .table-box{overflow-x:auto}.table-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.table-heading h2{font-size:18px;color:var(--navy);margin:3px 0 13px}.hint{font-size:11px;color:var(--muted)}table{width:100%;border-collapse:collapse;font-size:12px;min-width:1050px}th,td{padding:11px 9px;text-align:left;border-bottom:1px solid #e7ebf1;vertical-align:top}th{background:#f7f9fc;color:#526174;font-size:10px;text-transform:uppercase;white-space:nowrap;cursor:pointer;position:sticky;top:0}th:hover{color:var(--navy)}tbody tr:hover{background:#f7f9fc}.med{font-weight:600;max-width:330px}.tag{display:inline-block;border-radius:20px;padding:4px 8px;background:#eef2f8;color:#34445e;font-size:10px}.tag.red{background:#fdeaea;color:#b42323}.empty{text-align:center;color:#687789;padding:25px}.error{display:none;background:#fff0f0;border:1px solid #f1baba;color:#9d1c1c;padding:13px 16px;border-radius:8px;margin-bottom:15px;font-size:13px}
+    @media(max-width:1050px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){body{padding:8px}.header{padding:17px}.header h1{font-size:17px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}.toolbar-spacer{display:none}.toolbar select,.toolbar input{width:100%}.filter-btn{flex:1}}
+  </style>
+</head>
+<body>
+  <header class="header"><div><h1>Monitoramento de Medicamentos a Vencer — CAFAB</h1><small id="status-carga">Carregando a planilha...</small></div><span id="status-dot" class="status-dot" aria-hidden="true"></span></header>
+  <div id="mensagem-erro" class="error" role="alert"></div>
+  <section class="toolbar" aria-label="Filtros do painel">
+    <button class="filter-btn active" data-filter="todos">Todos os Lotes</button>
+    <button class="filter-btn" data-filter="criticos">🔴 Apenas Críticos (Até 3 Meses)</button>
+    <button class="filter-btn" data-filter="carta">Com Carta de Troca</button>
+    <button class="filter-btn" data-filter="doacao">Disponível Doação</button>
+    <span class="toolbar-spacer"></span>
+    <select id="filtro-programa" aria-label="Filtrar por programa"><option value="">Todos os Programas</option></select>
+    <input id="busca" type="search" placeholder="Buscar medicamento, lote ou observação..." aria-label="Buscar medicamento, lote ou observação">
+  </section>
+  <section class="kpis">
+    <div class="card"><h3>Lotes Exibidos</h3><p id="kpi-lotes">0</p></div>
+    <div class="card alerta"><h3>Críticos (Até 3 Meses)</h3><p id="kpi-criticos">0</p></div>
+    <div class="card alerta"><h3>Valor em Risco</h3><p id="kpi-valor">R$ 0,00</p></div>
+    <div class="card"><h3>Disponível Doação/Permuta</h3><p id="kpi-doacao">0 un.</p></div>
+    <div class="card"><h3>Com Carta de Troca</h3><p id="kpi-carta">0</p></div>
+  </section>
+  <section class="charts">
+    <div class="chart-box"><h3>Valor por Possibilidade de Consumo (R$)</h3><div class="chart-wrap"><canvas id="graficoConsumo"></canvas></div></div>
+    <div class="chart-box"><h3>Lotes por Mês de Vencimento</h3><div class="chart-wrap"><canvas id="graficoValidade"></canvas></div></div>
+  </section>
+  <section class="table-box">
+    <div class="table-heading"><h2>Detalhamento dos Medicamentos</h2><span class="hint">Clique nos títulos das colunas ↕ para ordenar</span></div>
+    <table id="tabelaDados"><thead><tr>
+      <th data-sort="programa">Programa ↕</th><th data-sort="medicamento">Medicamento ↕</th><th data-sort="lote">Lote ↕</th><th data-sort="validade">Validade ↕</th><th data-sort="consumo">Possibilidade Consumo ↕</th><th data-sort="doacao">Qtd. Doação ↕</th><th data-sort="carta">Carta Troca ↕</th><th data-sort="valor">Valor Total ↕</th><th data-sort="observacoes">Observações ↕</th>
+    </tr></thead><tbody id="corpo-tabela"><tr><td class="empty" colspan="9">Aguardando carregamento da planilha...</td></tr></tbody></table>
+  </section>
+<script>
+(() => {
+  'use strict';
+  const ARQUIVO = './Monitoramento%20de%20medicamentos.xlsx';
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  const limiteCritico = new Date(hoje); limiteCritico.setMonth(limiteCritico.getMonth()+3);
+  let todosDados = [], filtroAtual = 'todos', ordenacao = {campo:'validade',direcao:1}, graficoConsumo = null, graficoValidade = null;
+  const el = id => document.getElementById(id);
+  const normalizar = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+  const moeda = n => Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const numero = v => { if(typeof v==='number') return Number.isFinite(v)?v:0; if(v==null||v==='') return 0; let s=String(v).replace(/R\$/gi,'').replace(/\s/g,''); if(s.includes(',')) s=s.replace(/\./g,'').replace(',','.'); const n=Number(s); return Number.isFinite(n)?n:0; };
+  const texto = v => v==null ? '' : String(v).trim();
+  const escapar = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function dataValida(v){
+    if(v instanceof Date && !isNaN(v)) return new Date(v.getFullYear(),v.getMonth(),v.getDate());
+    if(typeof v==='number' && window.XLSX) { const d=XLSX.SSF.parse_date_code(v); if(d) return new Date(d.y,d.m-1,d.d); }
+    const s=texto(v); let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if(m) return new Date(+m[3],+m[2]-1,+m[1]);
+    m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return new Date(+m[1],+m[2]-1,+m[3]); return null;
+  }
+  const formatarData = d => d ? d.toLocaleDateString('pt-BR') : '—';
+  function coluna(headers, palavras){ return headers.findIndex(h=>palavras.some(p=>normalizar(h).includes(normalizar(p)))); }
+  function obter(row,idx){ return idx>=0 ? row[idx] : ''; }
+  function carregar(){
+    if(!window.XLSX){falha('A biblioteca de leitura do Excel não foi carregada. Confira se o arquivo xlsx.full.min.js está na mesma pasta do index.html no GitHub.');return;}
+    if(!window.Chart){falha('A biblioteca dos gráficos não foi carregada. Confira se o arquivo chart.umd.js está na mesma pasta do index.html no GitHub.');return;}
+    fetch(ARQUIVO+'?v='+Date.now(),{cache:'no-store'})
+      .then(r=>{if(!r.ok) throw new Error('Não encontrei a planilha no GitHub. Verifique se o arquivo está na raiz do repositório e se o nome está exatamente igual: Monitoramento de medicamentos.xlsx.');return r.arrayBuffer();})
+      .then(buf=>{
+        const wb=XLSX.read(buf,{type:'array',cellDates:true}); if(!wb.SheetNames.length) throw new Error('A planilha não possui abas para leitura.');
+        const ws=wb.Sheets[wb.SheetNames[0]], linhas=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
+        // A planilha tem um título nas primeiras linhas que também contém a palavra MEDICAMENTOS.
+        // Por isso, identificamos a linha real de cabeçalho pela presença conjunta de campos da tabela.
+        const hi=linhas.findIndex(r=>{
+          const h=r.map(normalizar);
+          const temMed=h.some(c=>c.includes('MEDICAMENTO'));
+          const temLote=h.some(c=>c==='LOTE');
+          const temValidade=h.some(c=>c.startsWith('DATA DE VALIDADE') || c==='VALIDADE');
+          const temConsumo=h.some(c=>c.includes('POSSIBILIDADE DE CONSUMO'));
+          return temMed && temLote && temValidade && temConsumo;
+        });
+        if(hi<0) throw new Error('Não encontrei a linha de cabeçalhos da tabela. Confira se a planilha original foi enviada.');
+        const headers=linhas[hi];
+        const ix={med:coluna(headers,['MEDICAMENTO']),programa:coluna(headers,['VINCULO / PROGRAMA','PROGRAMA DE SAUDE']),lote:coluna(headers,['LOTE']),validade:coluna(headers,['DATA DE VALIDADE','VALIDADE']),consumo:coluna(headers,['POSSIBILIDADE DE CONSUMO']),valor:coluna(headers,['VALOR TOTAL']),carta:coluna(headers,['CARTA DE TROCA']),doacao:coluna(headers,['QUANTIDADE DISPONIVEL PARA DOACAO','DOACAO/PERMUTA']),obs:coluna(headers,['OBSERVACOES E TRATATIVAS','OBSERVACOES'])};
+        if(ix.med<0) throw new Error('A coluna MEDICAMENTO não foi identificada.');
+        todosDados=linhas.slice(hi+1).filter(r=>texto(obter(r,ix.med))).map(r=>{
+          const validade=dataValida(obter(r,ix.validade));
+          const d={programa:texto(obter(r,ix.programa))||'Não informado',medicamento:texto(obter(r,ix.med)),lote:texto(obter(r,ix.lote))||'—',validade,consumo:texto(obter(r,ix.consumo))||'Não informado',doacao:numero(obter(r,ix.doacao)),carta:texto(obter(r,ix.carta))||'Não',valor:numero(obter(r,ix.valor)),observacoes:texto(obter(r,ix.obs))};
+          d.critico=!!(validade && validade>=hoje && validade<=limiteCritico); d.temCarta=normalizar(d.carta).includes('SIM'); d.temDoacao=d.doacao>0; return d;
+        });
+        if(!todosDados.length) throw new Error('A planilha foi aberta, mas não encontrei linhas com medicamentos preenchidos.');
+        preencherProgramas(); atualizar();
+        el('status-carga').textContent=`Dados carregados com sucesso • ${todosDados.length} lotes • Planilha: ${wb.SheetNames[0]}`; el('status-dot').className='status-dot ok';
+      }).catch(e=>falha(e.message||'Ocorreu um erro ao ler a planilha.'));
+  }
+  function falha(msg){el('status-carga').textContent='Não foi possível carregar os dados.';el('status-dot').className='status-dot err';el('mensagem-erro').style.display='block';el('mensagem-erro').textContent=msg;}
+  function preencherProgramas(){const sel=el('filtro-programa');[...new Set(todosDados.map(d=>d.programa))].sort((a,b)=>a.localeCompare(b,'pt-BR')).forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;sel.appendChild(o);});}
+  function dadosFiltrados(){const programa=el('filtro-programa').value, termo=normalizar(el('busca').value);return todosDados.filter(d=>{
+    if(filtroAtual==='criticos'&&!d.critico)return false;if(filtroAtual==='carta'&&!d.temCarta)return false;if(filtroAtual==='doacao'&&!d.temDoacao)return false;
+    if(programa&&d.programa!==programa)return false;
+    if(termo&&!normalizar([d.programa,d.medicamento,d.lote,d.observacoes,d.carta,d.consumo].join(' ')).includes(termo))return false;return true;
+  }).sort((a,b)=>{let x=a[ordenacao.campo],y=b[ordenacao.campo];if(x instanceof Date)x=x.getTime();if(y instanceof Date)y=y.getTime();if(typeof x==='number'&&typeof y==='number')return (x-y)*ordenacao.direcao;return String(x??'').localeCompare(String(y??''),'pt-BR',{numeric:true,sensitivity:'base'})*ordenacao.direcao;});}
+  function atualizar(){const dados=dadosFiltrados();el('kpi-lotes').textContent=dados.length;el('kpi-criticos').textContent=dados.filter(d=>d.critico).length;el('kpi-valor').textContent=moeda(dados.reduce((s,d)=>s+d.valor,0));el('kpi-doacao').textContent=dados.reduce((s,d)=>s+d.doacao,0).toLocaleString('pt-BR')+' un.';el('kpi-carta').textContent=dados.filter(d=>d.temCarta).length;renderTabela(dados);renderGraficos(dados);}
+  function renderTabela(dados){const tb=el('corpo-tabela');if(!dados.length){tb.innerHTML='<tr><td class="empty" colspan="9">Nenhum lote encontrado com os filtros selecionados.</td></tr>';return;}tb.innerHTML=dados.map(d=>`<tr><td>${escapar(d.programa)}</td><td class="med">${escapar(d.medicamento)}</td><td>${escapar(d.lote)}</td><td>${formatarData(d.validade)}${d.critico?' <span class="tag red">Crítico</span>':''}</td><td><span class="tag">${escapar(d.consumo)}</span></td><td>${d.doacao.toLocaleString('pt-BR')}</td><td>${escapar(d.carta)}</td><td>${moeda(d.valor)}</td><td>${escapar(d.observacoes)||'—'}</td></tr>`).join('');}
+  function renderGraficos(dados){
+    const consumo={};dados.forEach(d=>{consumo[d.consumo]=(consumo[d.consumo]||0)+d.valor;});
+    const meses={};dados.forEach(d=>{if(d.validade){const k=String(d.validade.getMonth()+1).padStart(2,'0')+'/'+d.validade.getFullYear();meses[k]=(meses[k]||0)+1;}});
+    if(graficoConsumo)graficoConsumo.destroy();if(graficoValidade)graficoValidade.destroy();
+    graficoConsumo=new Chart(el('graficoConsumo'),{type:'doughnut',data:{labels:Object.keys(consumo),datasets:[{data:Object.values(consumo),backgroundColor:['#102653','#3768b2','#4e9b79','#e7b34c','#d36a6a','#8b79b8']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>`${c.label}: ${moeda(c.raw)}`}}}}});
+    const ordem=Object.keys(meses).sort((a,b)=>{const [ma,aa]=a.split('/').map(Number),[mb,ab]=b.split('/').map(Number);return aa-ab||ma-mb;});
+    graficoValidade=new Chart(el('graficoValidade'),{type:'bar',data:{labels:ordem,datasets:[{label:'Lotes',data:ordem.map(k=>meses[k]),backgroundColor:'#18366f',borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+  }
+  document.querySelectorAll('.filter-btn').forEach(b=>b.addEventListener('click',()=>{filtroAtual=b.dataset.filter;document.querySelectorAll('.filter-btn').forEach(x=>x.classList.toggle('active',x===b));atualizar();}));
+  el('filtro-programa').addEventListener('change',atualizar);el('busca').addEventListener('input',atualizar);
+  document.querySelectorAll('th[data-sort]').forEach(th=>th.addEventListener('click',()=>{const campo=th.dataset.sort;if(ordenacao.campo===campo)ordenacao.direcao*=-1;else ordenacao={campo,direcao:1};atualizar();}));
+  carregar();
+})();
+</script>
+</body>
+</html>
