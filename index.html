@@ -120,7 +120,7 @@
         const prog = String(col(r, ['PROGRAMA', 'COORDENACAO']) || 'Geral').trim();
         const med = String(col(r, 'MEDICAMENTO')).trim();
         const lote = String(col(r, 'LOTE') || '-').trim();
-        const valRaw = col(r, 'VALIDADE'), dObj = toDate(valRaw);
+        const valRaw = col(r, ['DATA DE VALIDADE', 'DATA VALIDADE']), dObj = toDate(valRaw);
         const cons = String(col(r, 'POSSIBILIDADE') || 'Não informado').trim();
         const doa = num(col(r, ['DOACAO', 'DISPONIVEL']));
         const carta = String(col(r, 'CARTA') || '-').trim();
