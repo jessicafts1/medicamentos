@@ -6,286 +6,167 @@
   <title>Monitoramento de Medicamentos - CAFAB</title>
   <script src="./xlsx.full.min.js"></script>
   <script src="./chart.umd.js"></script>
-
   <style>
-    :root {
-      --azul-escuro: #0b1f52;
-      --azul-medio: #1d4ed8;
-      --fundo: #f4f6f9;
-      --borda: #e2e8f0;
-      --texto: #1e293b;
-      --vermelho-alerta: #dc2626;
-      --vermelho-fundo: #fef2f2;
-    }
-
     * { box-sizing: border-box; }
-    body {
-      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-      background: var(--fundo);
-      margin: 0;
-      padding: 24px;
-      color: var(--texto);
-    }
-
-    /* Cabeçalho Profissional */
-    .header {
-      background: linear-gradient(135deg, var(--azul-escuro) 0%, #173785 100%);
-      color: white;
-      padding: 22px 28px;
-      border-radius: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 24px;
-      box-shadow: 0 4px 12px rgba(11, 31, 82, 0.15);
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .header h1 { margin: 0 0 4px 0; font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
-    .header small { opacity: 0.85; font-size: 13px; }
-    .badge-hoje {
-      background: rgba(255, 255, 255, 0.15);
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    /* Cartões de KPIs */
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    .card {
-      background: white;
-      padding: 20px;
-      border-radius: 10px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-      border: 1px solid var(--borda);
-      border-top: 4px solid var(--azul-escuro);
-    }
-    .card.alerta { border-top-color: var(--vermelho-alerta); }
-    .card h3 { margin: 0 0 8px 0; font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
-    .card p { margin: 0; font-size: 24px; font-weight: 700; color: var(--azul-escuro); }
-    .card.alerta p { color: var(--vermelho-alerta); }
-
-    /* Gráficos compactos */
-    .charts {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-      gap: 20px;
-      margin-bottom: 24px;
-    }
-    .chart-box {
-      background: white;
-      padding: 20px;
-      border-radius: 10px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-      border: 1px solid var(--borda);
-    }
-    .chart-box h3 { margin: 0 0 14px 0; font-size: 14px; color: var(--azul-escuro); font-weight: 600; }
-    .canvas-container { position: relative; height: 190px; width: 100%; }
-
-    /* Seção da Tabela */
-    .table-box {
-      background: white;
-      padding: 22px;
-      border-radius: 10px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-      border: 1px solid var(--borda);
-    }
-    .table-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .table-header h3 { margin: 0; font-size: 16px; color: var(--azul-escuro); }
-    .legenda-alerta {
-      font-size: 12px;
-      color: var(--vermelho-alerta);
-      background: var(--vermelho-fundo);
-      padding: 5px 12px;
-      border-radius: 6px;
-      font-weight: 500;
-    }
-    .search-bar {
-      width: 100%;
-      max-width: 380px;
-      padding: 10px 14px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 13px;
-      outline: none;
-    }
-    .search-bar:focus { border-color: var(--azul-medio); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1); }
-
-    .table-responsive { overflow-x: auto; margin-top: 14px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--borda); vertical-align: middle; }
-    th {
-      background: #f8fafc;
-      color: #475569;
-      font-weight: 600;
-      text-transform: uppercase;
-      font-size: 11px;
-      letter-spacing: 0.4px;
-      white-space: nowrap;
-    }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; color: #1e293b; }
+    .header { background: linear-gradient(135deg, #0b1f52, #173785); color: white; padding: 20px 24px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .header h1 { margin: 0; font-size: 19px; }
+    .badge-hoje { background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 20px; font-size: 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .card { background: white; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0; border-top: 4px solid #0b1f52; }
+    .card.alerta { border-top-color: #dc2626; }
+    .card h3 { margin: 0 0 6px 0; font-size: 11px; color: #64748b; text-transform: uppercase; }
+    .card p { margin: 0; font-size: 22px; font-weight: 700; color: #0b1f52; }
+    .card.alerta p { color: #dc2626; }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .chart-box { background: white; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .chart-box h3 { margin: 0 0 10px 0; font-size: 14px; color: #0b1f52; }
+    .canvas-container { position: relative; height: 180px; width: 100%; }
+    .table-box { background: white; padding: 18px; border-radius: 8px; border: 1px solid #e2e8f0; overflow-x: auto; }
+    .table-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
+    .legenda { font-size: 12px; color: #dc2626; background: #fef2f2; padding: 4px 10px; border-radius: 6px; font-weight: 600; }
+    .search-bar { width: 100%; max-width: 340px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; color: #475569; font-size: 11px; text-transform: uppercase; white-space: nowrap; }
     tr:hover { background: #f8fafc; }
-
-    /* Etiquetas e Destaques */
-    .tag-programa {
-      background: #e0e7ff;
-      color: #1e40af;
-      padding: 3px 8px;
-      border-radius: 5px;
-      font-weight: 600;
-      font-size: 11px;
-      display: inline-block;
-    }
-    .validade-critica {
-      color: var(--vermelho-alerta);
-      background: var(--vermelho-fundo);
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 5px;
-      border: 1px solid #fecaca;
-      display: inline-block;
-      white-space: nowrap;
-    }
-    .validade-normal { color: #334155; font-weight: 500; white-space: nowrap; }
-    .col-obs { max-width: 240px; color: #475569; font-size: 12px; line-height: 1.4; }
-
-    /* Bloco extra se houver aba de Observações no Excel */
-    .obs-aba-box {
-      display: none;
-      margin-top: 24px;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      border-left: 4px solid #f59e0b;
-      padding: 18px 22px;
-      border-radius: 10px;
-    }
-    .obs-aba-box h3 { margin: 0 0 10px 0; font-size: 15px; color: #92400e; }
-    .obs-aba-box ul { margin: 0; padding-left: 20px; color: #78350f; font-size: 13px; line-height: 1.6; }
+    .tag-prog { background: #e0e7ff; color: #1e40af; padding: 3px 7px; border-radius: 4px; font-weight: 600; font-size: 11px; }
+    .val-critica { color: #dc2626; background: #fef2f2; font-weight: 700; padding: 3px 7px; border-radius: 4px; border: 1px solid #fecaca; white-space: nowrap; }
+    .val-normal { color: #334155; white-space: nowrap; }
+    .obs-box { display: none; margin-top: 20px; background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; padding: 16px; border-radius: 8px; }
   </style>
 </head>
 <body>
-
   <div class="header">
-    <div>
-      <h1>Monitoramento de Medicamentos a Vencer — CAFAB</h1>
-      <small id="status-carga">Sincronizando planilha...</small>
-    </div>
-    <div class="badge-hoje" id="data-referencia">Referência: --/--/----</div>
+    <div><h1>Monitoramento de Medicamentos a Vencer — CAFAB</h1><small id="status-carga">Sincronizando...</small></div>
+    <div class="badge-hoje" id="data-referencia"></div>
   </div>
-
   <div class="kpis">
     <div class="card"><h3>Total de Lotes</h3><p id="kpi-itens">0</p></div>
     <div class="card alerta"><h3>Críticos (Até 3 Meses)</h3><p id="kpi-criticos">0</p></div>
-    <div class="card alerta"><h3>Valor Total em Risco (R$)</h3><p id="kpi-valor">R$ 0,00</p></div>
+    <div class="card alerta"><h3>Valor Total em Risco</h3><p id="kpi-valor">R$ 0,00</p></div>
     <div class="card"><h3>Disponível Doação/Permuta</h3><p id="kpi-doacao">0 un.</p></div>
     <div class="card"><h3>Com Carta de Troca</h3><p id="kpi-troca">0</p></div>
   </div>
-
   <div class="charts">
-    <div class="chart-box">
-      <h3>Valor por Possibilidade de Consumo (R$)</h3>
-      <div class="canvas-container"><canvas id="graficoConsumo"></canvas></div>
-    </div>
-    <div class="chart-box">
-      <h3>Quantidade de Lotes por Mês de Vencimento</h3>
-      <div class="canvas-container"><canvas id="graficoValidade"></canvas></div>
-    </div>
+    <div class="chart-box"><h3>Valor por Possibilidade de Consumo (R$)</h3><div class="canvas-container"><canvas id="graficoConsumo"></canvas></div></div>
+    <div class="chart-box"><h3>Lotes por Mês de Vencimento</h3><div class="canvas-container"><canvas id="graficoValidade"></canvas></div></div>
   </div>
-
   <div class="table-box">
-    <div class="table-header">
-      <div>
-        <h3>Detalhamento dos Medicamentos</h3>
-      </div>
-      <div class="legenda-alerta">🔴 Datas em vermelho: vencimento nos próximos 3 meses</div>
-      <input type="text" id="filtroTabela" class="search-bar" placeholder="Buscar por medicamento, programa, lote ou observação..." onkeyup="filtrarTabela()">
+    <div class="table-top">
+      <h3 style="margin:0;color:#0b1f52;">Detalhamento dos Medicamentos</h3>
+      <span class="legenda">Datas em vermelho: vencimento nos próximos 3 meses</span>
+      <input type="text" id="filtroTabela" class="search-bar" placeholder="Buscar medicamento, programa ou lote..." onkeyup="filtrarTabela()">
     </div>
-
-    <div class="table-responsive">
-      <table id="tabelaDados">
-        <thead>
-          <tr>
-            <th>Programa</th>
-            <th>Medicamento</th>
-            <th>Lote</th>
-            <th>Validade</th>
-            <th>Possibilidade Consumo</th>
-            <th>Qtd. Doação/Permuta</th>
-            <th>Carta Troca</th>
-            <th>Valor Total (R$)</th>
-            <th>Observações</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
+    <table id="tabelaDados">
+      <thead><tr><th>Programa</th><th>Medicamento</th><th>Lote</th><th>Validade</th><th>Possibilidade Consumo</th><th>Qtd. Doação</th><th>Carta Troca</th><th>Valor Total</th><th>Observações</th></tr></thead>
+      <tbody></tbody>
+    </table>
   </div>
-
-  <!-- Aparece automaticamente se existir uma aba "Observações" na planilha -->
-  <div class="obs-aba-box" id="boxObservacoesAba">
-    <h3>Notas e Observações Gerais (Aba Observações)</h3>
-    <ul id="listaObservacoesAba"></ul>
-  </div>
-
+  <div class="obs-box" id="boxObservacoesAba"><h3 style="margin:0 0 8px 0;font-size:14px;color:#92400e;">Observações Gerais (Aba Observações)</h3><ul id="listaObservacoesAba" style="margin:0;padding-left:18px;font-size:13px;color:#78350f;"></ul></div>
+  
   <script>
-    // Define data de hoje (zerando horas) e limite exato de +3 meses
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-    const limite3Meses = new Date(hoje);
-    limite3Meses.setMonth(limite3Meses.getMonth() + 3);
+    const hoje = new Date(); hoje.setHours(0,0,0,0);
+    const limite3M = new Date(hoje); limite3M.setMonth(limite3M.getMonth() + 3);
+    document.getElementById('data-referencia').innerText = 'Hoje: ' + hoje.toLocaleDateString('pt-BR') + ' | Alerta até: ' + limite3M.toLocaleDateString('pt-BR');
 
-    document.getElementById('data-referencia').innerText = 
-      `Hoje: ${hoje.toLocaleDateString('pt-BR')} | Alerta até: ${limite3Meses.toLocaleDateString('pt-BR')}`;
+    fetch('./Monitoramento%20de%20medicamentos.xlsx?v=' + Date.now())
+      .then(function(r) { if (!r.ok) throw new Error("Planilha não encontrada."); return r.arrayBuffer(); })
+      .then(function(data) {
+        const wb = XLSX.read(new Uint8Array(data), { type: 'array', cellDates: true });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true });
+        let hIdx = rows.findIndex(function(r) { return r.some(function(c) { return String(c).toUpperCase().includes('MEDICAMENTO'); }) && r.some(function(c) { return String(c).toUpperCase().includes('LOTE'); }); });
+        if (hIdx === -1) hIdx = 0;
 
-    fetch('./Monitoramento%20de%20medicamentos.xlsx?v=' + new Date().getTime())
-      .then(res => {
-        if (!res.ok) throw new Error("Planilha não encontrada no repositório.");
-        return res.arrayBuffer();
-      })
-      .then(data => {
-        // Lê o Excel sem raw=true para ajudar na leitura de datas
-        const workbook = XLSX.read(new Uint8Array(data), { type: 'array', cellDates: true });
-        
-        // 1. Lê a aba principal (primeira aba)
-        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rawRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, raw: true });
-        
-        let headerRowIndex = rawRows.findIndex(row => 
-          row.some(cell => String(cell).toUpperCase().includes('MEDICAMENTO')) &&
-          row.some(cell => String(cell).toUpperCase().includes('LOTE'))
-        );
-        if (headerRowIndex === -1) headerRowIndex = 0;
-
-        const jsonData = XLSX.utils.sheet_to_json(firstSheet, { range: headerRowIndex, raw: true });
-        
-        // 2. Verifica se existe alguma aba chamada "Observações" ou "Obs"
-        const abaObsNome = workbook.SheetNames.find(nome => 
-          nome.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes("OBSERVA")
-        );
-        if (abaObsNome) {
-          const obsSheet = workbook.Sheets[abaObsNome];
-          const obsRows = XLSX.utils.sheet_to_json(obsSheet, { header: 1 });
-          const textosObs = obsRows.flat().filter(cel => cel && String(cel).trim().length > 2);
-          if (textosObs.length > 0) {
+        const abaObs = wb.SheetNames.find(function(n) { return n.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes("OBSERVA"); });
+        if (abaObs) {
+          const obsTxt = XLSX.utils.sheet_to_json(wb.Sheets[abaObs], { header: 1 }).flat().filter(function(c) { return c && String(c).trim().length > 2; });
+          if (obsTxt.length) {
             document.getElementById('boxObservacoesAba').style.display = 'block';
-            const ul = document.getElementById('listaObservacoesAba');
-            textosObs.forEach(txt => {
-              const li = document.createElement('li');
-              li.innerText = String(txt).trim();
-              ul.appendChild(li);
-            });
+            obsTxt.forEach(function(t) { const li = document.createElement('li'); li.innerText = String(t).trim(); document.getElementById('listaObservacoesAba').appendChild(li); });
           }
         }
+        document.getElementById('status-carga').innerText = "Dados sincronizados com sucesso";
+        processar(XLSX.utils.sheet_to_json(sheet, { range: hIdx, raw: true }));
+      })
+      .catch(function(e) { document.getElementById('status-carga').innerText = "Erro: " + e.message; });
 
+    function num(v) { return typeof v === 'number' ? v : (parseFloat(String(v || 0).replace(/[R$\s.]/g, '').replace(',', '.')) || 0); }
+    function col(o, ts) {
+      const lista = Array.isArray(ts) ? ts : [ts];
+      for (let i = 0; i < lista.length; i++) {
+        const t = lista[i];
+        const k = Object.keys(o).find(function(x) { return x.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(t); });
+        if (k && o[k] != null) return o[k];
+      }
+      return '';
+    }
+    function toDate(v) {
+      if (!v) return null;
+      if (v instanceof Date && !isNaN(v)) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
+      if (typeof v === 'number' && v > 10000) { const d = new Date(Math.round((v - 25569) * 86400000)); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
+      const m = String(v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+      if (m) return new Date(Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+      return null;
+    }
+
+    function processar(dados) {
+      const validos = dados.filter(function(r) { const m = String(col(r, 'MEDICAMENTO')).trim(); return m && !m.toUpperCase().startsWith('TOTAL'); });
+      let tVal = 0, tDoa = 0, tTroca = 0, tCrit = 0;
+      const porCons = {}, porMes = {}, tbody = document.querySelector('#tabelaDados tbody');
+
+      validos.forEach(function(r) {
+        const prog = String(col(r, ['PROGRAMA', 'COORDENACAO']) || 'Geral').trim();
+        const med = String(col(r, 'MEDICAMENTO')).trim();
+        const lote = String(col(r, 'LOTE') || '-').trim();
+        const valRaw = col(r, 'VALIDADE'), dObj = toDate(valRaw);
+        const cons = String(col(r, 'POSSIBILIDADE') || 'Não informado').trim();
+        const doa = num(col(r, ['DOACAO', 'DISPONIVEL']));
+        const carta = String(col(r, 'CARTA') || '-').trim();
+        const val = num(col(r, 'VALOR TOTAL'));
+        const obs = String(col(r, ['OBSERVA', 'OBS', 'JUSTIFICATIVA']) || '-').trim();
+
+        tVal += val; tDoa += doa; if (carta.toUpperCase().includes('SIM')) tTroca++;
+        let crit = false, txtVal = valRaw ? String(valRaw) : '-', chaveMes = 'Sem Data';
+        if (dObj && !isNaN(dObj)) {
+          txtVal = dObj.toLocaleDateString('pt-BR');
+          chaveMes = dObj.getFullYear() + '-' + String(dObj.getMonth() + 1).padStart(2, '0');
+          if (dObj >= hoje && dObj <= limite3M) { crit = true; tCrit++; }
+        }
+        porCons[cons] = (porCons[cons] || 0) + val;
+        porMes[chaveMes] = (porMes[chaveMes] || 0) + 1;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td><span class="tag-prog">' + prog + '</span></td><td><strong>' + med + '</strong></td><td>' + lote + '</td><td><span class="' + (crit ? 'val-critica' : 'val-normal') + '">' + txtVal + '</span></td><td>' + cons + '</td><td>' + doa.toLocaleString('pt-BR') + '</td><td>' + carta + '</td><td><strong>' + val.toLocaleString('pt-BR', {style:'currency',currency:'BRL'}) + '</strong></td><td>' + obs + '</td>';
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('kpi-itens').innerText = validos.length;
+      document.getElementById('kpi-criticos').innerText = tCrit;
+      document.getElementById('kpi-valor').innerText = tVal.toLocaleString('pt-BR', {style:'currency',currency:'BRL'});
+      document.getElementById('kpi-doacao').innerText = tDoa.toLocaleString('pt-BR') + ' un.';
+      document.getElementById('kpi-troca').innerText = tTroca;
+
+      new Chart(document.getElementById('graficoConsumo'), {
+        type: 'doughnut',
+        data: { labels: Object.keys(porCons), datasets: [{ data: Object.values(porCons), backgroundColor: ['#0b1f52','#2563eb','#10b981','#f59e0b','#dc2626','#64748b'] }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'right', labels: { boxWidth: 11, font: { size: 11 } } } } }
+      });
+
+      const ords = Object.keys(porMes).sort();
+      new Chart(document.getElementById('graficoValidade'), {
+        type: 'bar',
+        data: { labels: ords.map(function(k) { return k === 'Sem Data' ? k : k.split('-')[1] + '/' + k.split('-')[0]; }), datasets: [{ data: ords.map(function(k) { return porMes[k]; }), backgroundColor: '#1d4ed8', borderRadius: 4, maxBarThickness: 36 }] },
+        plugins: [{ afterDatasetsDraw: function(c) { const ctx = c.ctx; ctx.save(); ctx.font = 'bold 12px Segoe UI'; ctx.fillStyle = '#0b1f52'; ctx.textAlign = 'center'; c.getDatasetMeta(0).data.forEach(function(b, i) { ctx.fillText(c.data.datasets[0].data[i], b.x, b.y - 4); }); ctx.restore(); } }],
+        options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } }, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } }, x: { grid: { display: false } } } }
+      });
+    }
+
+    function filtrarTabela() {
+      const t = document.getElementById('filtroTabela').value.toLowerCase();
+      document.querySelectorAll('#tabelaDados tbody tr').forEach(function(tr) { tr.style.display = tr.innerText.toLowerCase().includes(t) ? '' : 'none'; });
+    }
+  </script>
+</body>
+</html>
