@@ -64,10 +64,21 @@
   const texto = v => v==null ? '' : String(v).trim();
   const escapar = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function dataValida(v){
-    if(v instanceof Date && !isNaN(v)) return new Date(v.getFullYear(),v.getMonth(),v.getDate());
-    if(typeof v==='number' && window.XLSX) { const d=XLSX.SSF.parse_date_code(v); if(d) return new Date(d.y,d.m-1,d.d); }
-    const s=texto(v); let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if(m) return new Date(+m[3],+m[2]-1,+m[1]);
-    m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return new Date(+m[1],+m[2]-1,+m[3]); return null;
+    // O SheetJS pode entregar datas do Excel como Date em UTC (00:00 UTC).
+    // Usar getFullYear/getMonth/getDate nesse caso desloca a data para o dia anterior
+    // em navegadores com fuso UTC-3. Identificamos a meia-noite UTC e preservamos
+    // os componentes originais da planilha; o horário local ao meio-dia evita novo
+    // deslocamento na exibição.
+    if(v instanceof Date && !isNaN(v)) {
+      const utcMidnight = v.getUTCHours()===0 && v.getUTCMinutes()===0 && v.getUTCSeconds()===0;
+      const ano = utcMidnight ? v.getUTCFullYear() : v.getFullYear();
+      const mes = utcMidnight ? v.getUTCMonth() : v.getMonth();
+      const dia = utcMidnight ? v.getUTCDate() : v.getDate();
+      return new Date(ano,mes,dia,12,0,0);
+    }
+    if(typeof v==='number' && window.XLSX) { const d=XLSX.SSF.parse_date_code(v); if(d) return new Date(d.y,d.m-1,d.d,12,0,0); }
+    const s=texto(v); let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if(m) return new Date(+m[3],+m[2]-1,+m[1],12,0,0);
+    m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return new Date(+m[1],+m[2]-1,+m[3],12,0,0); return null;
   }
   const formatarData = d => d ? d.toLocaleDateString('pt-BR') : '—';
   function coluna(headers, palavras){ return headers.findIndex(h=>palavras.some(p=>normalizar(h).includes(normalizar(p)))); }
